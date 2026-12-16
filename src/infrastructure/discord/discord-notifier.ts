@@ -3,6 +3,7 @@ import type {
   SendMessageOptions,
   SendMessageResult,
 } from "../../domain/entities/message.ts";
+import { BUTTON_PREFIX } from "./message-format.ts";
 import type { NotifierPort } from "../../domain/ports/notifier.ts";
 
 export interface DiscordNotifierOptions {
@@ -18,6 +19,31 @@ const DEFAULT_TIMEOUT_MS = 10000;
 interface DiscordButton {
   label: string;
   customId: string;
+}
+
+const CARD_COLOR = 5793266;
+const SUMMARY_PREFIX = "📊 ";
+const SEPARATOR = " · ";
+
+function toCard(text: string, keyboard: MessageKeyboard | undefined): object | undefined {
+  const buttons = keyboard?.rows.flat() ?? [];
+  if (buttons.length > 0 && buttons.every((button) => button.id.startsWith(`${BUTTON_PREFIX}noop:`))) {
+    return {
+      title: text.replaceAll("**", ""),
+      color: CARD_COLOR,
+      fields: buttons.map((button) => {
+        const split = button.label.lastIndexOf(": ");
+        return {
+          name: button.label.slice(0, split),
+          value: button.label.slice(split + 2),
+          inline: true,
+        };
+      }),
+    };
+  }
+  if (!text.startsWith(SUMMARY_PREFIX) || !text.includes(SEPARATOR)) return undefined;
+  const [title, ...lines] = text.split(SEPARATOR);
+  return { title, description: lines.join("\n"), color: CARD_COLOR };
 }
 
 interface DiscordResponse {
@@ -65,11 +91,12 @@ export class DiscordNotifier implements NotifierPort {
     text: string,
     options?: SendMessageOptions,
   ): Promise<SendMessageResult> {
+    const card = toCard(text, options?.keyboard);
     const payload: Record<string, unknown> = {
       channel: this.options.channel,
-      content: text,
+      ...(card === undefined ? { content: text } : { embeds: [card] }),
     };
-    if (this.options.buttons && options?.keyboard !== undefined) {
+    if (card === undefined && this.options.buttons && options?.keyboard !== undefined) {
       payload.buttons = toButtons(options.keyboard);
     }
 

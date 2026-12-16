@@ -67,6 +67,44 @@ describe("DiscordNotifier", () => {
     expect(server.requests[0]?.body).toEqual({ channel: "general", content: "hola" });
   });
 
+  it("pinta el contador como tarjeta con columnas y sin botones muertos", async () => {
+    const server = await withServer((_url, response) => jsonResponse(response, 200, { ok: true }));
+    const notifier = new DiscordNotifier({ gatewayUrl: server.url, channel: "general", buttons: true });
+
+    await notifier.sendMessage("**📊 CONTADOR DE BLOQUEOS**", {
+      keyboard: { rows: [[{ label: "📈 Diarios: 3", id: "f2b:noop:1" }]] },
+    });
+
+    expect(server.requests[0]?.body).toEqual({
+      channel: "general",
+      embeds: [
+        {
+          title: "📊 CONTADOR DE BLOQUEOS",
+          color: 5793266,
+          fields: [{ name: "📈 Diarios", value: "3", inline: true }],
+        },
+      ],
+    });
+  });
+
+  it("pinta el resumen del lote como tarjeta con una línea por dato", async () => {
+    const server = await withServer((_url, response) => jsonResponse(response, 200, { ok: true }));
+    const notifier = new DiscordNotifier({ gatewayUrl: server.url, channel: "general", buttons: true });
+
+    await notifier.sendMessage("📊 Última hora · 🔒 2 bloqueos (sshd 2) · 🌐 9 desbloqueos");
+
+    expect(server.requests[0]?.body).toEqual({
+      channel: "general",
+      embeds: [
+        {
+          title: "📊 Última hora",
+          description: "🔒 2 bloqueos (sshd 2)\n🌐 9 desbloqueos",
+          color: 5793266,
+        },
+      ],
+    });
+  });
+
   it("sin messageId en la respuesta devuelve un resultado vacío", async () => {
     const server = await withServer((_url, response) =>
       jsonResponse(response, 200, { ok: true }),
