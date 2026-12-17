@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.2.0](https://github.com/x0jonatanfp/fail2ban-notifier/compare/v3.1.1...v3.2.0) (2026-12-17)
+
+### Features
+
+* **discord:** publica el menú de /f2b como tarjeta ([6548265](https://github.com/x0jonatanfp/fail2ban-notifier/commit/65482653e11ec8dbbff810992ad89abf2e4e1551))
+
 ## [3.1.1](https://github.com/x0jonatanfp/fail2ban-notifier/compare/v3.1.0...v3.1.1) (2026-12-17)
 
 ### Bug Fixes
