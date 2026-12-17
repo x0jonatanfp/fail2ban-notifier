@@ -1,6 +1,6 @@
 {
   "name": "fail2ban-notifier",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "private": true,
   "description": "Get fail2ban bans and unbans in Telegram or Discord in real time (Telegram Bot API, a local tg-gateway or a local discord-gateway). Zero runtime dependencies.",
   "keywords": [

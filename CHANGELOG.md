@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.3.0](https://github.com/x0jonatanfp/fail2ban-notifier/compare/v3.2.0...v3.3.0) (2026-12-17)
+
+### Features
+
+* **discord:** publica todos los avisos como tarjetas con color ([c6facc8](https://github.com/x0jonatanfp/fail2ban-notifier/commit/c6facc871375ea8e117116d2ce91539a480fcf21))
+
 ## [3.2.0](https://github.com/x0jonatanfp/fail2ban-notifier/compare/v3.1.1...v3.2.0) (2026-12-17)
 
 ### Features
