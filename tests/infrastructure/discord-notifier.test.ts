@@ -108,6 +108,20 @@ describe("DiscordNotifier", () => {
     });
   });
 
+  it.each([
+    ["🔒 IP ||1.2.3.4|| ha sido **bloqueada**", 15548997],
+    ["🌐 IP ||1.2.3.4|| ha sido **desbloqueada**", 5763719],
+    ["**🔄 Rotación de log detectada**", 16705372],
+    ["Hola. Usa /chat_id o /f2b.", 5793266],
+  ])("manda %s como tarjeta de su color", async (text, color) => {
+    const server = await withServer((_url, response) => jsonResponse(response, 200, { ok: true }));
+    const notifier = new DiscordNotifier({ gatewayUrl: server.url, channel: "general", buttons: true });
+
+    await notifier.sendMessage(text);
+
+    expect(server.requests[0]?.body).toEqual({ channel: "general", embeds: [{ description: text, color }] });
+  });
+
   it("sin messageId en la respuesta devuelve un resultado vacío", async () => {
     const server = await withServer((_url, response) =>
       jsonResponse(response, 200, { ok: true }),

@@ -111,7 +111,7 @@ All configuration is done through environment variables (see [`.env.example`](.e
 | `DISCORD_RECEIVE` | `true` | `false` keeps the bot send-only: no webhook is started and messages go out without buttons. |
 | `WEBHOOK_HOST` / `WEBHOOK_PORT` | `127.0.0.1` / `14120` | Same as Telegram: where this bot listens for forwarded updates (`POST /discord-update`). |
 
-The `/f2b` menu, the ban counter and the batch summary are posted as embeds; single alerts stay as plain text.
+The `/f2b` menu, the ban counter and the batch summary and every alert are posted as embeds.
 
 ### fail2ban
 

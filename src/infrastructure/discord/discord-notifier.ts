@@ -22,6 +22,16 @@ interface DiscordButton {
 }
 
 const CARD_COLOR = 5793266;
+const RED = 15548997;
+const GREEN = 5763719;
+const AMBER = 16705372;
+
+function colorFor(text: string): number {
+  if (/^(🔒|🚫)/u.test(text)) return RED;
+  if (text.startsWith("🌐")) return GREEN;
+  if (/^\*\*(🔄|📂)/u.test(text)) return AMBER;
+  return CARD_COLOR;
+}
 const SUMMARY_PREFIX = "📊 ";
 const SEPARATOR = " · ";
 
@@ -29,7 +39,7 @@ function isDisplayOnly(keyboard: MessageKeyboard): boolean {
   return keyboard.rows.flat().every((button) => button.id.startsWith(`${BUTTON_PREFIX}noop:`));
 }
 
-function toCard(text: string, keyboard: MessageKeyboard | undefined): object | undefined {
+function toCard(text: string, keyboard: MessageKeyboard | undefined): object {
   const buttons = keyboard?.rows.flat() ?? [];
   if (keyboard !== undefined && buttons.length > 0) {
     const card = { title: text.replaceAll("**", ""), color: CARD_COLOR };
@@ -39,7 +49,9 @@ function toCard(text: string, keyboard: MessageKeyboard | undefined): object | u
       description: buttons.map((button) => button.label.replace(/: ([^:]*)$/, ": **$1**")).join("\n"),
     };
   }
-  if (!text.startsWith(SUMMARY_PREFIX) || !text.includes(SEPARATOR)) return undefined;
+  if (!text.startsWith(SUMMARY_PREFIX) || !text.includes(SEPARATOR)) {
+    return { description: text, color: colorFor(text) };
+  }
   const [title, ...lines] = text.split(SEPARATOR);
   return { title, description: lines.join("\n"), color: CARD_COLOR };
 }
@@ -89,10 +101,9 @@ export class DiscordNotifier implements NotifierPort {
     text: string,
     options?: SendMessageOptions,
   ): Promise<SendMessageResult> {
-    const card = toCard(text, options?.keyboard);
     const payload: Record<string, unknown> = {
       channel: this.options.channel,
-      ...(card === undefined ? { content: text } : { embeds: [card] }),
+      embeds: [toCard(text, options?.keyboard)],
     };
     if (this.options.buttons && options?.keyboard !== undefined && !isDisplayOnly(options.keyboard)) {
       payload.buttons = toButtons(options.keyboard);
