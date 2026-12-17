@@ -31,14 +31,7 @@ function toCard(text: string, keyboard: MessageKeyboard | undefined): object | u
     return {
       title: text.replaceAll("**", ""),
       color: CARD_COLOR,
-      fields: buttons.map((button) => {
-        const split = button.label.lastIndexOf(": ");
-        return {
-          name: button.label.slice(0, split),
-          value: button.label.slice(split + 2),
-          inline: true,
-        };
-      }),
+      description: buttons.map((button) => button.label.replace(/: ([^:]*)$/, ": **$1**")).join("\n"),
     };
   }
   if (!text.startsWith(SUMMARY_PREFIX) || !text.includes(SEPARATOR)) return undefined;

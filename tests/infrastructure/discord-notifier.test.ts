@@ -67,7 +67,7 @@ describe("DiscordNotifier", () => {
     expect(server.requests[0]?.body).toEqual({ channel: "general", content: "hola" });
   });
 
-  it("pinta el contador como tarjeta con columnas y sin botones muertos", async () => {
+  it("pinta el contador como tarjeta de una línea por dato y sin botones muertos", async () => {
     const server = await withServer((_url, response) => jsonResponse(response, 200, { ok: true }));
     const notifier = new DiscordNotifier({ gatewayUrl: server.url, channel: "general", buttons: true });
 
@@ -81,7 +81,7 @@ describe("DiscordNotifier", () => {
         {
           title: "📊 CONTADOR DE BLOQUEOS",
           color: 5793266,
-          fields: [{ name: "📈 Diarios", value: "3", inline: true }],
+          description: "📈 Diarios: **3**",
         },
       ],
     });
