@@ -111,7 +111,7 @@ Toda la configuración se hace por variables de entorno (ver [`.env.example`](.e
 | `DISCORD_RECEIVE` | `true` | `false` deja el bot en solo envío: no levanta el webhook y manda los mensajes sin botones. |
 | `WEBHOOK_HOST` / `WEBHOOK_PORT` | `127.0.0.1` / `14120` | Igual que en Telegram: dónde escucha este bot los updates reenviados (`POST /discord-update`). |
 
-El contador y el resumen por lotes se publican como tarjetas (embeds); los avisos sueltos siguen en texto.
+El menú de `/f2b`, el contador y el resumen por lotes se publican como tarjetas (embeds); los avisos sueltos siguen en texto.
 
 ### fail2ban
 

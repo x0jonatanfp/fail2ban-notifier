@@ -25,12 +25,17 @@ const CARD_COLOR = 5793266;
 const SUMMARY_PREFIX = "📊 ";
 const SEPARATOR = " · ";
 
+function isDisplayOnly(keyboard: MessageKeyboard): boolean {
+  return keyboard.rows.flat().every((button) => button.id.startsWith(`${BUTTON_PREFIX}noop:`));
+}
+
 function toCard(text: string, keyboard: MessageKeyboard | undefined): object | undefined {
   const buttons = keyboard?.rows.flat() ?? [];
-  if (buttons.length > 0 && buttons.every((button) => button.id.startsWith(`${BUTTON_PREFIX}noop:`))) {
+  if (keyboard !== undefined && buttons.length > 0) {
+    const card = { title: text.replaceAll("**", ""), color: CARD_COLOR };
+    if (!isDisplayOnly(keyboard)) return card;
     return {
-      title: text.replaceAll("**", ""),
-      color: CARD_COLOR,
+      ...card,
       description: buttons.map((button) => button.label.replace(/: ([^:]*)$/, ": **$1**")).join("\n"),
     };
   }
@@ -89,7 +94,7 @@ export class DiscordNotifier implements NotifierPort {
       channel: this.options.channel,
       ...(card === undefined ? { content: text } : { embeds: [card] }),
     };
-    if (card === undefined && this.options.buttons && options?.keyboard !== undefined) {
+    if (this.options.buttons && options?.keyboard !== undefined && !isDisplayOnly(options.keyboard)) {
       payload.buttons = toButtons(options.keyboard);
     }
 

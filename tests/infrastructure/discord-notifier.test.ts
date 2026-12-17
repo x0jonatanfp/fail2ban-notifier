@@ -28,7 +28,7 @@ const keyboard = {
 };
 
 describe("DiscordNotifier", () => {
-  it("/api/send envía canal, contenido y botones con customId", async () => {
+  it("/api/send envía una tarjeta con los botones de acción y su customId", async () => {
     const server = await withServer((_url, response) =>
       jsonResponse(response, 200, { ok: true, result: { messageId: "123456789012345678" } }),
     );
@@ -44,7 +44,7 @@ describe("DiscordNotifier", () => {
     expect(server.requests[0]?.url).toBe("/api/send");
     expect(server.requests[0]?.body).toEqual({
       channel: "alerts",
-      content: "hola",
+      embeds: [{ title: "hola", color: 5793266 }],
       buttons: [
         { label: "📊 ¡Mostrar valores!", customId: "f2b:show_counter" },
         { label: "⚠️ ¡No tocar!", customId: "f2b:not_touch" },
@@ -64,7 +64,10 @@ describe("DiscordNotifier", () => {
 
     await notifier.sendMessage("hola", { keyboard });
 
-    expect(server.requests[0]?.body).toEqual({ channel: "general", content: "hola" });
+    expect(server.requests[0]?.body).toEqual({
+      channel: "general",
+      embeds: [{ title: "hola", color: 5793266 }],
+    });
   });
 
   it("pinta el contador como tarjeta de una línea por dato y sin botones muertos", async () => {
