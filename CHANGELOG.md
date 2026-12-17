@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [3.1.1](https://github.com/x0jonatanfp/fail2ban-notifier/compare/v3.1.0...v3.1.1) (2026-12-17)
+
+### Bug Fixes
+
+* **discord:** compacta el contador en una línea por dato ([50c1605](https://github.com/x0jonatanfp/fail2ban-notifier/commit/50c1605e9b9b199cb75667cf9f11bbb876533e6d))
+
 ## [3.1.0](https://github.com/x0jonatanfp/fail2ban-notifier/compare/v3.0.0...v3.1.0) (2026-12-16)
 
 ### Features
