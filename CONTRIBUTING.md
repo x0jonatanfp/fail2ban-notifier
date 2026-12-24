@@ -38,7 +38,6 @@ pnpm build         # esbuild bundle -> dist/index.js
 1. Create a branch, make focused commits.
 2. Make sure `pnpm typecheck && pnpm lint && pnpm test` are green.
 3. Describe **what** changed and **why**.
-4. Update `CHANGELOG.md` under `## [Unreleased]` when relevant.
 
 ## Reporting bugs
 

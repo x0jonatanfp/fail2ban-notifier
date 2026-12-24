@@ -1,0 +1,5 @@
+{
+  "packages": [
+    { "name": "fail2ban-notifier", "path": ".", "tagPrefix": "v", "versionFiles": ["package.json"] }
+  ]
+}
