@@ -6,8 +6,8 @@ import { createLogger } from "./infrastructure/logging/logger.ts";
 import { TailLogSource } from "./infrastructure/fail2ban/tail-log-source.ts";
 import { DirectNotifier } from "./infrastructure/telegram/direct/direct-notifier.ts";
 import { PollerUpdateSource } from "./infrastructure/telegram/direct/poller-update-source.ts";
-import { GatewayNotifier } from "./infrastructure/telegram/gateway/gateway-notifier.ts";
-import { WebhookUpdateSource } from "./infrastructure/telegram/gateway/webhook-update-source.ts";
+import { ConnectorNotifier } from "./infrastructure/telegram/connector/connector-notifier.ts";
+import { WebhookUpdateSource } from "./infrastructure/telegram/connector/webhook-update-source.ts";
 import { getTelegramMessages } from "./infrastructure/telegram/message-format.ts";
 import { DiscordNotifier } from "./infrastructure/discord/discord-notifier.ts";
 import { DiscordWebhookUpdateSource } from "./infrastructure/discord/webhook-update-source.ts";
@@ -25,7 +25,7 @@ import { HandleCommandUseCase } from "./application/handle-command.ts";
 import { DailyResetScheduler } from "./application/daily-reset.ts";
 import { errText } from "./application/error-text.ts";
 
-export const GATEWAY_COMMANDS = [
+export const CONNECTOR_COMMANDS = [
   "/f2b",
   "/chat_id",
   "show_counter",
@@ -49,16 +49,16 @@ function createMessages(config: AppConfig): MessageTemplates {
 function createNotifier(config: AppConfig): NotifierPort {
   if (config.platform === "discord") {
     return new DiscordNotifier({
-      gatewayUrl: config.discord.gatewayUrl,
+      connectorUrl: config.discord.connectorUrl,
       channel: config.discord.channel,
       buttons: config.discord.receive,
     });
   }
 
   const telegram = config.telegram;
-  if (telegram.transport === "gateway") {
-    return new GatewayNotifier({
-      gatewayUrl: telegram.gatewayUrl,
+  if (telegram.transport === "connector") {
+    return new ConnectorNotifier({
+      connectorUrl: telegram.connectorUrl,
       chatId: telegram.chatId,
       parseMode: telegram.parseMode,
     });
@@ -98,13 +98,13 @@ function createUpdateSource(
   }
 
   const telegram = config.telegram;
-  if (telegram.transport === "gateway") {
+  if (telegram.transport === "connector") {
     return new WebhookUpdateSource({
       host: config.webhookHost,
       port: config.webhookPort,
-      gatewayUrl: telegram.gatewayUrl,
-      commands: [...GATEWAY_COMMANDS],
-      reregisterMs: telegram.gatewayReregisterMs,
+      connectorUrl: telegram.connectorUrl,
+      commands: [...CONNECTOR_COMMANDS],
+      reregisterMs: telegram.connectorReregisterMs,
       logger,
     });
   }

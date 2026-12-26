@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { WebhookUpdateSource } from "../../src/infrastructure/telegram/gateway/webhook-update-source.ts";
+import { WebhookUpdateSource } from "../../src/infrastructure/telegram/connector/webhook-update-source.ts";
 import type { IncomingUpdate } from "../../src/domain/entities/incoming-update.ts";
 import {
   createTestLogger,
@@ -17,17 +17,17 @@ afterEach(async () => {
 });
 
 describe("WebhookUpdateSource", () => {
-  it("registra los handlers en el gateway y recibe updates", async () => {
-    const gateway = await startFakeServer((_request, _body, response) =>
+  it("registra los handlers en el conector y recibe updates", async () => {
+    const connector = await startFakeServer((_request, _body, response) =>
       jsonResponse(response, 200, { ok: true }),
     );
-    servers.push(gateway);
+    servers.push(connector);
 
     const received: IncomingUpdate[] = [];
     const source = new WebhookUpdateSource({
       host: "127.0.0.1",
       port: 0,
-      gatewayUrl: gateway.url,
+      connectorUrl: connector.url,
       commands: ["/f2b", "show_counter"],
       reregisterMs: 0,
       logger: createTestLogger(),
@@ -38,7 +38,7 @@ describe("WebhookUpdateSource", () => {
       received.push(update);
     });
 
-    const registered = gateway.requests.map((r) => r.body as { command: string; webhook: string });
+    const registered = connector.requests.map((r) => r.body as { command: string; webhook: string });
     expect(registered.map((r) => r.command)).toEqual(["/f2b", "show_counter"]);
     expect(registered[0]?.webhook).toBe(`http://127.0.0.1:${source.port}/tg-update`);
 
@@ -56,15 +56,15 @@ describe("WebhookUpdateSource", () => {
   });
 
   it("re-registra periódicamente si reregisterMs > 0", async () => {
-    const gateway = await startFakeServer((_request, _body, response) =>
+    const connector = await startFakeServer((_request, _body, response) =>
       jsonResponse(response, 200, { ok: true }),
     );
-    servers.push(gateway);
+    servers.push(connector);
 
     const source = new WebhookUpdateSource({
       host: "127.0.0.1",
       port: 0,
-      gatewayUrl: gateway.url,
+      connectorUrl: connector.url,
       commands: ["/f2b"],
       reregisterMs: 20,
       logger: createTestLogger(),
@@ -72,15 +72,15 @@ describe("WebhookUpdateSource", () => {
     sources.push(source);
 
     await source.start(async () => undefined);
-    await waitFor(() => gateway.requests.length >= 2, 2000);
-    expect(gateway.requests.length).toBeGreaterThanOrEqual(2);
+    await waitFor(() => connector.requests.length >= 2, 2000);
+    expect(connector.requests.length).toBeGreaterThanOrEqual(2);
   });
 
   it("responde 404 en rutas o métodos no soportados", async () => {
     const source = new WebhookUpdateSource({
       host: "127.0.0.1",
       port: 0,
-      gatewayUrl: "http://127.0.0.1:1",
+      connectorUrl: "http://127.0.0.1:1",
       commands: [],
       reregisterMs: 0,
       logger: createTestLogger(),

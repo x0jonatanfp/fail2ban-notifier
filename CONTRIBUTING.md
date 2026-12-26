@@ -42,5 +42,5 @@ pnpm build         # esbuild bundle -> dist/index.js
 ## Reporting bugs
 
 Open an issue using the provided template. Include your OS, Node version, the
-transport (`direct`/`gateway`), and the relevant log lines (redact your token and
+transport (`direct`/`connector`), and the relevant log lines (redact your token and
 chat id!).

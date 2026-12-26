@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../../src/infrastructure/config/env.ts";
 
-const base = { TRANSPORT: "gateway", TELEGRAM_CHAT_ID: "1" } as const;
+const base = { TRANSPORT: "connector", TELEGRAM_CHAT_ID: "1" } as const;
 
 describe("loadConfig (batch)", () => {
   it("sin variables nuevas el config sigue siendo instant", () => {

@@ -64,11 +64,11 @@ describe("createLogger", () => {
     const streams = spyStreams();
     const logger = createLogger({ level: "debug" });
 
-    logger.info("Arrancando", { transport: "gateway", port: 14120 });
+    logger.info("Arrancando", { transport: "connector", port: 14120 });
 
     const line = streams.out()[0] ?? "";
     expect(line).toMatch(
-      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z INFO {2}Arrancando \{"transport":"gateway","port":14120\}$/,
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z INFO {2}Arrancando \{"transport":"connector","port":14120\}$/,
     );
   });
 

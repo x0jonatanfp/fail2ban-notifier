@@ -25,7 +25,7 @@
 - **No false unbans** — suppresses the mass of `Unban` lines fail2ban emits when it shuts down or restarts.
 - **Ban counter** — per-day, reoffenders and total, with an automatic reset at local midnight and a manual reset button.
 - **Slash commands** — `/f2b` (settings), `/chat_id` (find your chat/topic ids), `/start`, `/help`.
-- **Two platforms** — Telegram (Bot API directly or a [`tg-gateway`](https://github.com/x0jonatanfp/tg-gateway)) or Discord (through a local gateway). Pick one with `PLATFORM`; messages adapt to each: HTML with spoilers on Telegram, Markdown with `||spoiler||` and `f2b:*` buttons on Discord.
+- **Two platforms** — Telegram (Bot API directly or a [`telegram-connector`](https://github.com/x0jonatanfp/telegram-connector)) or Discord (through a local connector). Pick one with `PLATFORM`; messages adapt to each: HTML with spoilers on Telegram, Markdown with `||spoiler||` and `f2b:*` buttons on Discord.
 - **Plug-and-play storage** — the counter lives in a JSON file by default (no database); PostgreSQL is optional.
 - **Bilingual messages** — Spanish (default) and English.
 - **Tiny and dependency-free** — no runtime dependencies; logs to stdout/stderr so systemd/journald captures them.
@@ -35,7 +35,7 @@
 ## Requirements
 
 - **Node.js >= 22.18.0** for development (it runs the TypeScript source directly using Node's built-in experimental TypeScript transform). The compiled artifact needs **Node.js >= 22**. Development tooling uses TypeScript 7.0.2 with the TypeScript 6 API for `typescript-eslint`.
-- A Telegram **bot token** (for the `direct` transport), a running **[`tg-gateway`](https://github.com/x0jonatanfp/tg-gateway)** (a local Telegram gateway), or a local **Discord gateway** (see [Discord](#discord-discord-gateway)).
+- A Telegram **bot token** (for the `direct` transport), a running **[`telegram-connector`](https://github.com/x0jonatanfp/telegram-connector)** (a local Telegram connector), or a local **Discord connector** (see [Discord](#discord-discord-connector)).
 - **fail2ban** installed and writing to a log file (default `/var/log/fail2ban.log`).
 
 ---
@@ -79,7 +79,7 @@ All configuration is done through environment variables (see [`.env.example`](.e
 | Variable | Default | Description |
 |---|---|---|
 | `PLATFORM` | `telegram` | `telegram` or `discord`. Only the chosen platform's variables are validated and used. |
-| `TRANSPORT` | `direct` | With `PLATFORM=telegram` only: `direct` (Bot API) or `gateway` (local tg-gateway). |
+| `TRANSPORT` | `direct` | With `PLATFORM=telegram` only: `direct` (Bot API) or `connector` (local telegram-connector). |
 | `TELEGRAM_CHAT_ID` | — | **Required.** Chat/group where notifications are sent. |
 | `TELEGRAM_TOPIC_ID` | — | Forum topic id. Only applied in `direct` (see limitations). |
 | `TELEGRAM_PARSE_MODE` | `HTML` | Message parse mode. |
@@ -93,21 +93,21 @@ All configuration is done through environment variables (see [`.env.example`](.e
 | `TELEGRAM_API_BASE_URL` | `https://api.telegram.org` | Bot API base URL (change only for self-hosting/tests). |
 | `TELEGRAM_POLL_TIMEOUT` | `30` | `getUpdates` long-polling timeout, in seconds. |
 
-### Transport: `gateway` (local tg-gateway)
+### Transport: `connector` (local telegram-connector)
 
 | Variable | Default | Description |
 |---|---|---|
-| `TG_GATEWAY_URL` | `http://127.0.0.1:4000` | Base URL of the tg-gateway. |
+| `TELEGRAM_CONNECTOR_URL` | `http://127.0.0.1:4000` | Base URL of the telegram-connector. |
 | `WEBHOOK_HOST` | `127.0.0.1` | Interface where this bot listens for forwarded updates. |
 | `WEBHOOK_PORT` | `14120` | Port where this bot listens for forwarded updates. |
-| `GATEWAY_REREGISTER_MS` | `60000` | How often to re-register commands in the gateway (the gateway does not persist handlers). `0` disables it. |
+| `CONNECTOR_REREGISTER_MS` | `60000` | How often to re-register commands in the connector (the connector does not persist handlers). `0` disables it. |
 
-### Platform: `discord` (Discord gateway)
+### Platform: `discord` (Discord connector)
 
 | Variable | Default | Description |
 |---|---|---|
-| `DISCORD_GATEWAY_URL` | `http://127.0.0.1:4006` | Base URL of the Discord gateway. |
-| `DISCORD_CHANNEL` | `general` | Logical gateway channel where alerts are posted. |
+| `DISCORD_CONNECTOR_URL` | `http://127.0.0.1:4006` | Base URL of the Discord connector. |
+| `DISCORD_CHANNEL` | `general` | Logical connector channel where alerts are posted. |
 | `DISCORD_RECEIVE` | `true` | `false` keeps the bot send-only: no webhook is started and messages go out without buttons. |
 | `WEBHOOK_HOST` / `WEBHOOK_PORT` | `127.0.0.1` / `14120` | Same as Telegram: where this bot listens for forwarded updates (`POST /discord-update`). |
 
@@ -162,11 +162,11 @@ The `/f2b` menu, the ban counter and the batch summary and every alert are poste
 
 The bot talks to Telegram itself: `sendMessage`, `deleteMessage`, `answerCallbackQuery`, `editMessageReplyMarkup`, and it reads updates with `getUpdates` long-polling. Supports forum topics via `TELEGRAM_TOPIC_ID`.
 
-### `gateway` — local tg-gateway
+### `connector` — local telegram-connector
 
-The bot talks to a local [`tg-gateway`](https://github.com/x0jonatanfp/tg-gateway) over loopback instead of Telegram. It registers its commands with the gateway (`POST /api/register-handler`) and receives updates on a small local HTTP server (`POST /tg-update`). Use this if you already run a gateway and want rate-limiting, a circuit breaker and a single point that holds the Telegram token.
+The bot talks to a local [`telegram-connector`](https://github.com/x0jonatanfp/telegram-connector) over loopback instead of Telegram. It registers its commands with the connector (`POST /api/register-handler`) and receives updates on a small local HTTP server (`POST /tg-update`). Use this if you already run a connector and want rate-limiting, a circuit breaker and a single point that holds the Telegram token.
 
-> **Known limitation:** the current `tg-gateway` `/api/send` does **not** accept `message_thread_id`. In `gateway` mode `TELEGRAM_TOPIC_ID` is therefore ignored. In `direct` mode it works.
+> **Known limitation:** the current `telegram-connector` `/api/send` does **not** accept `message_thread_id`. In `connector` mode `TELEGRAM_TOPIC_ID` is therefore ignored. In `direct` mode it works.
 
 ### Example: `direct`
 
@@ -182,34 +182,34 @@ FAIL2BAN_LOG_PATH=/var/log/fail2ban.log
 pnpm build && node dist/index.js
 ```
 
-### Example: `gateway`
+### Example: `connector`
 
 ```dotenv
-TRANSPORT=gateway
-TG_GATEWAY_URL=http://127.0.0.1:4000
+TRANSPORT=connector
+TELEGRAM_CONNECTOR_URL=http://127.0.0.1:4000
 WEBHOOK_HOST=127.0.0.1
 WEBHOOK_PORT=14120
 TELEGRAM_CHAT_ID=-1000000000001            # use /chat_id to find it
 FAIL2BAN_LOG_PATH=/var/log/fail2ban.log
 ```
 
-No bot token is needed in this mode: the gateway holds it. Make sure the gateway can reach `WEBHOOK_HOST:WEBHOOK_PORT` and that this bot can reach `TG_GATEWAY_URL`.
+No bot token is needed in this mode: the connector holds it. Make sure the connector can reach `WEBHOOK_HOST:WEBHOOK_PORT` and that this bot can reach `TELEGRAM_CONNECTOR_URL`.
 
-### Discord (`discord-gateway`)
+### Discord (`discord-connector`)
 
-With `PLATFORM=discord` the bot posts through the Discord gateway (`/api/send`) and, when `DISCORD_RECEIVE=true`, receives commands and button presses on `POST /discord-update` (same `WEBHOOK_HOST`/`WEBHOOK_PORT`). Route three things in the gateway to that URL:
+With `PLATFORM=discord` the bot posts through the Discord connector (`/api/send`) and, when `DISCORD_RECEIVE=true`, receives commands and button presses on `POST /discord-update` (same `WEBHOOK_HOST`/`WEBHOOK_PORT`). Route three things in the connector to that URL:
 
-| Gateway route | Target |
+| Connector route | Target |
 |---|---|
 | `command:/f2b` | `http://127.0.0.1:14120/discord-update` |
 | `command:/chat_id` | `http://127.0.0.1:14120/discord-update` |
 | `button:f2b` | `http://127.0.0.1:14120/discord-update` |
 
-Button ids carry an ownership prefix (`f2b:show_counter`, `f2b:not_touch`, `f2b:noop:1`), so `button:f2b` routing does not collide with other bots on the same gateway.
+Button ids carry an ownership prefix (`f2b:show_counter`, `f2b:not_touch`, `f2b:noop:1`), so `button:f2b` routing does not collide with other bots on the same connector.
 
 ```dotenv
 PLATFORM=discord
-DISCORD_GATEWAY_URL=http://127.0.0.1:4006
+DISCORD_CONNECTOR_URL=http://127.0.0.1:4006
 DISCORD_CHANNEL=general
 DISCORD_RECEIVE=true
 WEBHOOK_HOST=127.0.0.1
@@ -217,7 +217,7 @@ WEBHOOK_PORT=14120
 FAIL2BAN_LOG_PATH=/var/log/fail2ban.log
 ```
 
-No Discord token is needed: the gateway holds it. With `DISCORD_RECEIVE=false` the bot only sends alerts — no commands, no buttons — and opens no port.
+No Discord token is needed: the connector holds it. With `DISCORD_RECEIVE=false` the bot only sends alerts — no commands, no buttons — and opens no port.
 
 ---
 
@@ -276,7 +276,7 @@ The counter is updated once per successfully sent summary with all its bans (sam
 3. Install the example unit (replace `YOUR_USER`) and enable it:
 
    ```bash
-   sudo cp deploy/f2b.service.example /etc/systemd/system/fail2ban-notifier.service
+   sudo cp deploy/fail2ban-notifier.service.example /etc/systemd/system/fail2ban-notifier.service
    sudo editor /etc/systemd/system/fail2ban-notifier.service
    sudo systemctl daemon-reload
    sudo systemctl enable --now fail2ban-notifier
@@ -299,10 +299,10 @@ The counter is updated once per successfully sent summary with all its bans (sam
 
 - **It exits immediately with `Configuración inválida: ...`.** The message lists every missing or invalid variable, one per line. `TELEGRAM_CHAT_ID` is always required; `TELEGRAM_BOT_TOKEN` is required only for `TRANSPORT=direct`.
 - **No messages arrive (`direct`).** Check `TELEGRAM_CHAT_ID` (use `/chat_id`), that the token is valid, and that the bot can post in that chat (it must be a member; for groups you may need to disable privacy mode or make it admin). Telegram errors (`429`, `4xx`, `5xx`) are logged.
-- **No messages arrive (`discord`).** Check that the Discord gateway answers on `DISCORD_GATEWAY_URL` and that `DISCORD_CHANNEL` exists; gateway errors (`400`, `502`) are logged and leave the counter untouched. If it ignores `/f2b`, the `command:/f2b`, `command:/chat_id` and `button:f2b` routes are missing or `DISCORD_RECEIVE=false`.
-- **No messages arrive (`gateway`).** The bot must reach `TG_GATEWAY_URL` (loopback) and the gateway must reach `WEBHOOK_HOST:WEBHOOK_PORT`. The gateway does not persist handlers, so the bot re-registers every `GATEWAY_REREGISTER_MS`; repeated `Error registrando handler en el gateway.` means the gateway is down or the URL is wrong.
+- **No messages arrive (`discord`).** Check that the Discord connector answers on `DISCORD_CONNECTOR_URL` and that `DISCORD_CHANNEL` exists; connector errors (`400`, `502`) are logged and leave the counter untouched. If it ignores `/f2b`, the `command:/f2b`, `command:/chat_id` and `button:f2b` routes are missing or `DISCORD_RECEIVE=false`.
+- **No messages arrive (`connector`).** The bot must reach `TELEGRAM_CONNECTOR_URL` (loopback) and the connector must reach `WEBHOOK_HOST:WEBHOOK_PORT`. The connector does not persist handlers, so the bot re-registers every `CONNECTOR_REREGISTER_MS`; repeated `Error registrando handler en el conector.` means the connector is down or the URL is wrong.
 - **`ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX` when running the source.** Running `node src/index.ts` directly needs Node's transform flag; use `pnpm dev` / `pnpm start` (which set it) instead, or run the compiled bundle (`pnpm build && node dist/index.js`).
-- **`Fallo al arrancar: ... EADDRINUSE ...`.** The webhook port (`WEBHOOK_PORT`, default `14120`) is already in use (`gateway` mode only). Pick another port or stop whatever holds it.
+- **`Fallo al arrancar: ... EADDRINUSE ...`.** The webhook port (`WEBHOOK_PORT`, default `14120`) is already in use (`connector` mode only). Pick another port or stop whatever holds it.
 - **`Archivo ... no encontrado. Reintentando...` on start.** The log does not exist yet; the bot retries every 10 s and picks it up automatically once it appears. Verify `FAIL2BAN_LOG_PATH` and read permissions.
 - **`Sin permiso para leer ...`.** The service user cannot read the log (`/var/log/fail2ban.log` is often root-only). Add the user to the `adm` group or relax permissions; the bot retries every 60 s.
 - **Stale `Unban` messages after restarting fail2ban.** The fake shutdown flood is suppressed with `F2B_SUPPRESS_SHUTDOWN_FLUSH=true` (default). Set it to `false` to see everything.
@@ -340,8 +340,8 @@ src/
 │   ├── config/env.ts
 │   ├── logging/logger.ts
 │   ├── fail2ban/tail-log-source.ts
-│   ├── telegram/{direct,gateway}/…   # Bot API and tg-gateway
-│   ├── discord/…                     # Discord gateway
+│   ├── telegram/{direct,connector}/…   # Bot API and telegram-connector
+│   ├── discord/…                     # Discord connector
 │   └── persistence/{file,postgres}-counter-store.ts
 └── index.ts         # composition root: picks adapters from config, wires and starts
 ```
@@ -357,7 +357,7 @@ The flow: `tail-log-source` emits events → `notify-fail2ban-events` applies th
 ## Notes and limitations
 
 - **IPv6 addresses are not parsed.** Like the original bot, the log line pattern only captures `[0-9.]+`, so an IPv6 ban would be truncated (e.g. `2001` from `2001:db8::1`).
-- **`gateway` ignores `TELEGRAM_TOPIC_ID`** (see above).
+- **`connector` ignores `TELEGRAM_TOPIC_ID`** (see above).
 - **Discord has no topics:** with `PLATFORM=discord` alerts go to the configured `DISCORD_CHANNEL` and `/chat_id` shows the channel and user ids, not a topic id.
 - **Discord caps messages at 2000 characters:** batch summaries split on that limit; single alerts never reach it.
 - **With `DISCORD_RECEIVE=false`** there are no commands or buttons: messages go out without a keyboard.

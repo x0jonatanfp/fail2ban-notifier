@@ -4,7 +4,7 @@ Guide for coding agents. What it is, how it is installed and how it is configure
 
 ## What it is
 
-TypeScript service on Node.js that follows the fail2ban log and sends bans, repeat-offender bans and unbans to Telegram or Discord. It keeps a counter (daily, repeat offenders and total) that resets at local midnight. The platform is chosen with `PLATFORM=telegram|discord`; Telegram has two transports, direct Bot API (`TRANSPORT=direct`) and a local tg-gateway (`TRANSPORT=gateway`), and Discord goes through a local Discord gateway. **It has no runtime dependencies**: only Node and, for building, esbuild in development.
+TypeScript service on Node.js that follows the fail2ban log and sends bans, repeat-offender bans and unbans to Telegram or Discord. It keeps a counter (daily, repeat offenders and total) that resets at local midnight. The platform is chosen with `PLATFORM=telegram|discord`; Telegram has two transports, direct Bot API (`TRANSPORT=direct`) and a local telegram-connector (`TRANSPORT=connector`), and Discord goes through a local Discord connector. **It has no runtime dependencies**: only Node and, for building, esbuild in development.
 
 ## Architecture
 
@@ -15,10 +15,10 @@ Hexagonal. `src/index.ts` is the only composition root: it knows `domain`, `appl
 - `src/infrastructure/`:
   - `fail2ban/tail-log-source.ts`: follows the log; detects rotation by size and inode.
   - `telegram/direct/`: `direct-notifier.ts` and `poller-update-source.ts` (long-polling).
-  - `telegram/gateway/`: `gateway-notifier.ts` and `webhook-update-source.ts` (receives what the gateway forwards).
+  - `telegram/connector/`: `connector-notifier.ts` and `webhook-update-source.ts` (receives what the connector forwards).
   - `telegram/normalize-update.ts`: normalizes updates from both transports.
   - `telegram/message-format.ts` and `telegram/inline-keyboard.ts`: Telegram templates (HTML, `es`/`en`) and translation of the neutral keyboard to `inline_keyboard`/`callback_data`.
-  - `discord/`: `discord-notifier.ts` (gateway `/api/send`, `/api/delete`, `/api/edit`, `/api/interaction-reply`), `webhook-update-source.ts` (`POST /discord-update`), `normalize-update.ts` and `message-format.ts` (Markdown, `||spoiler||`, `f2b:*` button ids).
+  - `discord/`: `discord-notifier.ts` (connector `/api/send`, `/api/delete`, `/api/edit`, `/api/interaction-reply`), `webhook-update-source.ts` (`POST /discord-update`), `normalize-update.ts` and `message-format.ts` (Markdown, `||spoiler||`, `f2b:*` button ids).
   - `persistence/`: `file-counter-store.ts` (default) and `postgres-counter-store.ts` (optional, requires `pg`).
   - `config/env.ts`: `loadConfig()` validates everything at startup and throws `ConfigError` with the list of errors.
   - `logging/logger.ts`.
@@ -44,7 +44,7 @@ Before accepting a change, according to `CONTRIBUTING.md`: `pnpm typecheck && pn
 
 - Tests in `tests/`, with Vitest. Config: `vitest.config.ts`, includes `tests/**/*.test.ts`; coverage is measured over `src/**/*.ts`.
 - Organised by layer: `tests/domain/`, `tests/application/`, `tests/infrastructure/`, `tests/e2e/`. Helpers in `tests/test/helpers.ts` (`createTestLogger`, `jsonResponse`, `makeTempDir`).
-- HTTP integration tests start a local fake server instead of touching the Bot API or the Discord gateway. Keep that pattern.
+- HTTP integration tests start a local fake server instead of touching the Bot API or the Discord connector. Keep that pattern.
 - A single file: `pnpm vitest run tests/domain/parse-fail2ban-line.test.ts`. Filter: `pnpm vitest run -t "<text>"`.
 - Every new behaviour or fixed bug comes with its test in the same change. Batch bugs have regression tests in `tests/application/notify-instant-regression.test.ts` and `batch-notify.test.ts`: read them before touching `batch-*`.
 
@@ -61,16 +61,16 @@ Before accepting a change, according to `CONTRIBUTING.md`: `pnpm typecheck && pn
 
 - **Platform selection.** `PLATFORM` defaults to `telegram`. `loadConfig()` returns a union discriminated by `platform`, so only the chosen platform's variables are validated (`PLATFORM=discord` ignores `TRANSPORT`, `TELEGRAM_BOT_TOKEN`...). `src/index.ts` picks templates, notifier and update source from it.
 - **Neutral messages.** `MessageTemplates` (wired per platform) produce a `MessageKeyboard` of `{label, id}` buttons; `maxMessageLength` is 4096 on Telegram and 2000 on Discord, and the batch summary uses it to split. Ids are always strings (`messageId`, `userId`, `threadId`).
-- **Discord routing.** Button ids are prefixed with `f2b:` (`f2b:show_counter`, `f2b:not_touch`, `f2b:noop:<n>`) so the gateway can route `button:f2b` without colliding with other bots; `normalize-update.ts` strips the prefix and folds `noop:<n>` into `noop`, so `handle-command` compares only `show_counter`/`not_touch`. Routes to configure: `command:/f2b`, `command:/chat_id` and `button:f2b` to `http://WEBHOOK_HOST:WEBHOOK_PORT/discord-update`.
-- **`DISCORD_RECEIVE=false`** starts no webhook and the Discord notifier omits `buttons`; there are no commands or buttons then. `DiscordNotifier.answerCallback` sends nothing for an empty text, because the gateway already acknowledges the interaction.
-- **Command registration in the gateway.** `GATEWAY_COMMANDS` in `src/index.ts` is a fixed list: `/f2b`, `/chat_id`, `show_counter` and `not_touch`. **Do not add `/start` or `/help`.** The gateway registers by exact match and could take those commands away from another service. In `direct` they are handled, because the poller manages them.
+- **Discord routing.** Button ids are prefixed with `f2b:` (`f2b:show_counter`, `f2b:not_touch`, `f2b:noop:<n>`) so the connector can route `button:f2b` without colliding with other bots; `normalize-update.ts` strips the prefix and folds `noop:<n>` into `noop`, so `handle-command` compares only `show_counter`/`not_touch`. Routes to configure: `command:/f2b`, `command:/chat_id` and `button:f2b` to `http://WEBHOOK_HOST:WEBHOOK_PORT/discord-update`.
+- **`DISCORD_RECEIVE=false`** starts no webhook and the Discord notifier omits `buttons`; there are no commands or buttons then. `DiscordNotifier.answerCallback` sends nothing for an empty text, because the connector already acknowledges the interaction.
+- **Command registration in the connector.** `CONNECTOR_COMMANDS` in `src/index.ts` is a fixed list: `/f2b`, `/chat_id`, `show_counter` and `not_touch`. **Do not add `/start` or `/help`.** The connector registers by exact match and could take those commands away from another service. In `direct` they are handled, because the poller manages them.
 - **False unbans when fail2ban stops.** fail2ban emits a flood of `Unban` events on shutdown. `F2B_SUPPRESS_SHUTDOWN_FLUSH` (true by default) suppresses them with `shutdown-suppressor.ts`.
 - **Batch mode.** Windows are aligned to the local clock, and `BATCH_WINDOW_SEC` must divide 86400. `NOTIFY_INSTANT_JAILS` skips the batch and is **not** counted in the summary. `NOTIFY_UNBANS=list` only adds IPs with `BATCH_SHOW_IPS=true`.
 - **Counter.** By default it is a JSON file in `./data/` (`COUNTER_FILE`), with no database. `COUNTER_BACKEND=postgres` requires the optional `pg` package; if the package is missing, there is no verification that startup detects it (I have not checked this).
 - **Daily reset.** `daily-reset.ts` resets the counter at local midnight. The order of the summary with the daily reset has its own commits (`c6e4081`, `44f6dde`); read the history before touching it.
 - **Log rotation.** `tail-log-source` detects rotation by size and by inode. If you change the reading, test both cases.
 - **Configuration error = exit.** An invalid value exits with the list of errors; it does not start halfway.
-- **Unit example.** `deploy/f2b.service.example` is a template (example user and paths). Adapt it in the deployment environment; do not copy it with the example values.
+- **Unit example.** `deploy/fail2ban-notifier.service.example` is a template (example user and paths). Adapt it in the deployment environment; do not copy it with the example values.
 
 ## Maintenance
 

@@ -30,9 +30,9 @@ describe("loadConfig", () => {
     expect(config.telegram.parseMode).toBe("HTML");
     expect(config.telegram.apiBaseUrl).toBe("https://api.telegram.org");
     expect(config.telegram.pollTimeoutSec).toBe(30);
-    expect(config.telegram.gatewayUrl).toBe("http://127.0.0.1:4000");
+    expect(config.telegram.connectorUrl).toBe("http://127.0.0.1:4000");
     expect(config.webhookPort).toBe(14120);
-    expect(config.telegram.gatewayReregisterMs).toBe(60000);
+    expect(config.telegram.connectorReregisterMs).toBe(60000);
     expect(config.fail2banLogPath).toBe("/var/log/fail2ban.log");
     expect(config.repeatOffenderJails).toEqual(["recidive"]);
     expect(config.ignoreJails).toEqual([]);
@@ -46,7 +46,7 @@ describe("loadConfig", () => {
   });
 
   it("sin PLATFORM usa telegram", () => {
-    expect(telegram({ TRANSPORT: "gateway", TELEGRAM_CHAT_ID: "1" }).platform).toBe(
+    expect(telegram({ TRANSPORT: "connector", TELEGRAM_CHAT_ID: "1" }).platform).toBe(
       "telegram",
     );
   });
@@ -71,14 +71,14 @@ describe("loadConfig", () => {
     }
   });
 
-  it("gateway NO exige token", () => {
-    const config = telegram({ TRANSPORT: "gateway", TELEGRAM_CHAT_ID: "1" });
-    expect(config.telegram.transport).toBe("gateway");
+  it("connector NO exige token", () => {
+    const config = telegram({ TRANSPORT: "connector", TELEGRAM_CHAT_ID: "1" });
+    expect(config.telegram.transport).toBe("connector");
     expect(config.telegram.botToken).toBeUndefined();
   });
 
   it("sin CHAT_ID falla", () => {
-    expect(() => loadConfig({ TRANSPORT: "gateway" })).toThrowError(/TELEGRAM_CHAT_ID/);
+    expect(() => loadConfig({ TRANSPORT: "connector" })).toThrowError(/TELEGRAM_CHAT_ID/);
   });
 
   it("agrega varios errores en un único mensaje", () => {
@@ -100,7 +100,7 @@ describe("loadConfig", () => {
   });
 
   describe("jails de reincidentes", () => {
-    const base = { TRANSPORT: "gateway", TELEGRAM_CHAT_ID: "1" };
+    const base = { TRANSPORT: "connector", TELEGRAM_CHAT_ID: "1" };
 
     it("ausente ⇒ default recidive", () => {
       expect(telegram(base).repeatOffenderJails).toEqual(["recidive"]);
@@ -128,7 +128,7 @@ describe("loadConfig", () => {
 
   it("parsea thread id, booleanos y listas de filtros", () => {
     const config = telegram({
-      TRANSPORT: "gateway",
+      TRANSPORT: "connector",
       TELEGRAM_CHAT_ID: "1",
       TELEGRAM_TOPIC_ID: "42",
       F2B_SUPPRESS_SHUTDOWN_FLUSH: "false",
@@ -143,24 +143,24 @@ describe("loadConfig", () => {
 
   it("rechaza thread id no entero", () => {
     expect(() =>
-      loadConfig({ TRANSPORT: "gateway", TELEGRAM_CHAT_ID: "1", TELEGRAM_TOPIC_ID: "abc" }),
+      loadConfig({ TRANSPORT: "connector", TELEGRAM_CHAT_ID: "1", TELEGRAM_TOPIC_ID: "abc" }),
     ).toThrowError(/TELEGRAM_TOPIC_ID/);
   });
 
   it("normaliza la barra final de las URLs", () => {
     const config = telegram({
-      TRANSPORT: "gateway",
+      TRANSPORT: "connector",
       TELEGRAM_CHAT_ID: "1",
-      TG_GATEWAY_URL: "http://127.0.0.1:4000/",
+      TELEGRAM_CONNECTOR_URL: "http://127.0.0.1:4000/",
     });
-    expect(config.telegram.gatewayUrl).toBe("http://127.0.0.1:4000");
+    expect(config.telegram.connectorUrl).toBe("http://127.0.0.1:4000");
   });
 
   describe("PLATFORM=discord", () => {
     it("no exige ninguna variable de Telegram", () => {
       const config = discord({ PLATFORM: "discord" });
       expect(config.platform).toBe("discord");
-      expect(config.discord.gatewayUrl).toBe("http://127.0.0.1:4006");
+      expect(config.discord.connectorUrl).toBe("http://127.0.0.1:4006");
       expect(config.discord.channel).toBe("general");
       expect(config.discord.receive).toBe(true);
       expect(config).not.toHaveProperty("telegram");
@@ -171,13 +171,13 @@ describe("loadConfig", () => {
       expect(config.discord.channel).toBe("general");
     });
 
-    it("acepta canal propio y normaliza la URL del gateway", () => {
+    it("acepta canal propio y normaliza la URL del conector", () => {
       const config = discord({
         PLATFORM: "discord",
-        DISCORD_GATEWAY_URL: "http://127.0.0.1:4006/",
+        DISCORD_CONNECTOR_URL: "http://127.0.0.1:4006/",
         DISCORD_CHANNEL: "alerts",
       });
-      expect(config.discord.gatewayUrl).toBe("http://127.0.0.1:4006");
+      expect(config.discord.connectorUrl).toBe("http://127.0.0.1:4006");
       expect(config.discord.channel).toBe("alerts");
     });
 

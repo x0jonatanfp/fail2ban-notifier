@@ -6,8 +6,8 @@ import type {
 import type { NotifierPort } from "../../../domain/ports/notifier.ts";
 import { toInlineKeyboard } from "../inline-keyboard.ts";
 
-export interface GatewayNotifierOptions {
-  gatewayUrl: string;
+export interface ConnectorNotifierOptions {
+  connectorUrl: string;
   chatId: string;
   parseMode: string;
   timeoutMs?: number;
@@ -16,37 +16,37 @@ export interface GatewayNotifierOptions {
 
 const DEFAULT_TIMEOUT_MS = 10000;
 
-interface GatewayResponse {
+interface ConnectorResponse {
   ok?: boolean;
   error?: string;
   result?: { messageId?: number };
 }
 
-export class GatewayNotifier implements NotifierPort {
-  constructor(private readonly options: GatewayNotifierOptions) {}
+export class ConnectorNotifier implements NotifierPort {
+  constructor(private readonly options: ConnectorNotifierOptions) {}
 
   private get fetchImpl(): typeof fetch {
     return this.options.fetchImpl ?? fetch;
   }
 
-  private async post(path: string, payload: Record<string, unknown>): Promise<GatewayResponse> {
-    const response = await this.fetchImpl(`${this.options.gatewayUrl}${path}`, {
+  private async post(path: string, payload: Record<string, unknown>): Promise<ConnectorResponse> {
+    const response = await this.fetchImpl(`${this.options.connectorUrl}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(this.options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
     });
 
-    let json: GatewayResponse | undefined;
+    let json: ConnectorResponse | undefined;
     try {
-      json = (await response.json()) as GatewayResponse;
+      json = (await response.json()) as ConnectorResponse;
     } catch {
       json = undefined;
     }
 
     if (!response.ok || json?.ok === false) {
       const detail = json?.error ?? `HTTP ${response.status}`;
-      throw new Error(`tg-gateway ${path} falló: ${detail}`);
+      throw new Error(`telegram-connector ${path} falló: ${detail}`);
     }
     return json ?? {};
   }

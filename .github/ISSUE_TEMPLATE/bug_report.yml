@@ -30,7 +30,7 @@ body:
       label: Transport
       options:
         - direct (Bot API)
-        - gateway (local tg-gateway)
+        - connector (local telegram-connector)
         - Not sure
     validations:
       required: true

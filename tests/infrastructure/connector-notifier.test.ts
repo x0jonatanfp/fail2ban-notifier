@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { ServerResponse } from "node:http";
-import { GatewayNotifier } from "../../src/infrastructure/telegram/gateway/gateway-notifier.ts";
+import { ConnectorNotifier } from "../../src/infrastructure/telegram/connector/connector-notifier.ts";
 import { jsonResponse, startFakeServer, type FakeServer } from "../test/helpers.ts";
 
 const servers: FakeServer[] = [];
@@ -18,13 +18,13 @@ async function withServer(
   return server;
 }
 
-describe("GatewayNotifier (contrato verificado del tg-gateway)", () => {
+describe("ConnectorNotifier (contrato verificado del telegram-connector)", () => {
   it("/api/send devuelve el messageId y NO envía message_thread_id", async () => {
     const server = await withServer((_url, response) =>
       jsonResponse(response, 200, { ok: true, result: { chatId: 1, messageId: 42 } }),
     );
-    const notifier = new GatewayNotifier({
-      gatewayUrl: server.url,
+    const notifier = new ConnectorNotifier({
+      connectorUrl: server.url,
       chatId: "CHAT",
       parseMode: "HTML",
     });
@@ -51,8 +51,8 @@ describe("GatewayNotifier (contrato verificado del tg-gateway)", () => {
     const server = await withServer((_url, response) =>
       jsonResponse(response, 502, { ok: false, error: "Telegram rechazó el envío" }),
     );
-    const notifier = new GatewayNotifier({
-      gatewayUrl: server.url,
+    const notifier = new ConnectorNotifier({
+      connectorUrl: server.url,
       chatId: "CHAT",
       parseMode: "HTML",
     });
@@ -63,8 +63,8 @@ describe("GatewayNotifier (contrato verificado del tg-gateway)", () => {
     const server = await withServer((_url, response) =>
       jsonResponse(response, 500, { ok: false, error: "boom" }),
     );
-    const notifier = new GatewayNotifier({
-      gatewayUrl: server.url,
+    const notifier = new ConnectorNotifier({
+      connectorUrl: server.url,
       chatId: "CHAT",
       parseMode: "HTML",
     });
@@ -73,8 +73,8 @@ describe("GatewayNotifier (contrato verificado del tg-gateway)", () => {
 
   it("deleteMessage, answerCallback y editKeyboard usan las rutas y claves correctas", async () => {
     const server = await withServer((_url, response) => jsonResponse(response, 200, { ok: true }));
-    const notifier = new GatewayNotifier({
-      gatewayUrl: server.url,
+    const notifier = new ConnectorNotifier({
+      connectorUrl: server.url,
       chatId: "CHAT",
       parseMode: "HTML",
     });

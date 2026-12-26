@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { ServerResponse } from "node:http";
 import { TailLogSource } from "../../src/infrastructure/fail2ban/tail-log-source.ts";
 import { DirectNotifier } from "../../src/infrastructure/telegram/direct/direct-notifier.ts";
-import { GatewayNotifier } from "../../src/infrastructure/telegram/gateway/gateway-notifier.ts";
+import { ConnectorNotifier } from "../../src/infrastructure/telegram/connector/connector-notifier.ts";
 import { FileCounterStore } from "../../src/infrastructure/persistence/file-counter-store.ts";
 import { NotifyFail2banEventsUseCase } from "../../src/application/notify-fail2ban-events.ts";
 import { getTelegramMessages } from "../../src/infrastructure/telegram/message-format.ts";
@@ -116,13 +116,13 @@ describe("e2e: fail2ban → adaptador → servidor HTTP local", () => {
     });
   });
 
-  it("TRANSPORT=gateway: el mensaje sale por /api/send del gateway falso", async () => {
+  it("TRANSPORT=connector: el mensaje sale por /api/send del conector falso", async () => {
     const { server, counterStore, afterFlush } = await scenario(
       (fake) =>
-        new GatewayNotifier({ gatewayUrl: fake.url, chatId: "CHAT", parseMode: "HTML" }),
+        new ConnectorNotifier({ connectorUrl: fake.url, chatId: "CHAT", parseMode: "HTML" }),
     );
 
-    console.log("[e2e gateway] peticiones recibidas:", JSON.stringify(server.requests, null, 2));
+    console.log("[e2e connector] peticiones recibidas:", JSON.stringify(server.requests, null, 2));
 
     const sendRequests = server.requests.filter((r) => r.url === "/api/send");
     expect(sendRequests).toHaveLength(2);

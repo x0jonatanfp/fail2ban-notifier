@@ -7,7 +7,7 @@ import { BUTTON_PREFIX } from "./message-format.ts";
 import type { NotifierPort } from "../../domain/ports/notifier.ts";
 
 export interface DiscordNotifierOptions {
-  gatewayUrl: string;
+  connectorUrl: string;
   channel: string;
   buttons: boolean;
   timeoutMs?: number;
@@ -76,7 +76,7 @@ export class DiscordNotifier implements NotifierPort {
   }
 
   private async post(path: string, payload: Record<string, unknown>): Promise<DiscordResponse> {
-    const response = await this.fetchImpl(`${this.options.gatewayUrl}${path}`, {
+    const response = await this.fetchImpl(`${this.options.connectorUrl}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -92,7 +92,7 @@ export class DiscordNotifier implements NotifierPort {
 
     if (!response.ok || json?.ok === false) {
       const detail = json?.error ?? `HTTP ${response.status}`;
-      throw new Error(`discord-gateway ${path} falló: ${detail}`);
+      throw new Error(`discord-connector ${path} falló: ${detail}`);
     }
     return json ?? {};
   }

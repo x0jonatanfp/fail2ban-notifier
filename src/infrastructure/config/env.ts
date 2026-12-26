@@ -2,7 +2,7 @@ import type { LogLevel } from "../../domain/ports/logger.ts";
 import type { MessageLang } from "../../domain/services/message-templates.ts";
 
 export type Platform = "telegram" | "discord";
-export type Transport = "direct" | "gateway";
+export type Transport = "direct" | "connector";
 export type CounterBackend = "file" | "postgres";
 export type NotifyMode = "instant" | "batch";
 export type NotifyUnbans = "count" | "off" | "list";
@@ -23,12 +23,12 @@ export interface TelegramConfig {
   botToken?: string;
   apiBaseUrl: string;
   pollTimeoutSec: number;
-  gatewayUrl: string;
-  gatewayReregisterMs: number;
+  connectorUrl: string;
+  connectorReregisterMs: number;
 }
 
 export interface DiscordConfig {
-  gatewayUrl: string;
+  connectorUrl: string;
   channel: string;
   receive: boolean;
 }
@@ -243,7 +243,7 @@ function readCommon(reader: EnvReader): CommonConfig {
 }
 
 function readTelegram(reader: EnvReader): TelegramConfig {
-  const transport = reader.enum("TRANSPORT", ["direct", "gateway"] as const, "direct");
+  const transport = reader.enum("TRANSPORT", ["direct", "connector"] as const, "direct");
   const chatId = reader.required("TELEGRAM_CHAT_ID");
   const threadId = reader.optionalInt("TELEGRAM_TOPIC_ID");
   const parseMode = reader.str("TELEGRAM_PARSE_MODE", "HTML");
@@ -255,10 +255,10 @@ function readTelegram(reader: EnvReader): TelegramConfig {
     reader.str("TELEGRAM_API_BASE_URL", "https://api.telegram.org"),
   );
   const pollTimeoutSec = reader.int("TELEGRAM_POLL_TIMEOUT", 30, { min: 1 });
-  const gatewayUrl = stripTrailingSlash(
-    reader.str("TG_GATEWAY_URL", "http://127.0.0.1:4000"),
+  const connectorUrl = stripTrailingSlash(
+    reader.str("TELEGRAM_CONNECTOR_URL", "http://127.0.0.1:4000"),
   );
-  const gatewayReregisterMs = reader.int("GATEWAY_REREGISTER_MS", 60000, { min: 0 });
+  const connectorReregisterMs = reader.int("CONNECTOR_REREGISTER_MS", 60000, { min: 0 });
 
   return {
     transport,
@@ -268,15 +268,15 @@ function readTelegram(reader: EnvReader): TelegramConfig {
     ...(botToken !== undefined ? { botToken } : {}),
     apiBaseUrl,
     pollTimeoutSec,
-    gatewayUrl,
-    gatewayReregisterMs,
+    connectorUrl,
+    connectorReregisterMs,
   };
 }
 
 function readDiscord(reader: EnvReader): DiscordConfig {
   return {
-    gatewayUrl: stripTrailingSlash(
-      reader.str("DISCORD_GATEWAY_URL", "http://127.0.0.1:4006"),
+    connectorUrl: stripTrailingSlash(
+      reader.str("DISCORD_CONNECTOR_URL", "http://127.0.0.1:4006"),
     ),
     channel: reader.str("DISCORD_CHANNEL", "general"),
     receive: reader.bool("DISCORD_RECEIVE", true),

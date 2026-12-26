@@ -6,7 +6,7 @@ import { normalizeUpdate } from "../normalize-update.ts";
 export interface WebhookUpdateSourceOptions {
   host: string;
   port: number;
-  gatewayUrl: string;
+  connectorUrl: string;
   commands: string[];
   reregisterMs: number;
   logger: LoggerPort;
@@ -106,7 +106,7 @@ export class WebhookUpdateSource implements UpdateSourcePort {
         await this.handler(update);
       }
     } catch (error) {
-      this.options.logger.error("Error procesando update del gateway.", {
+      this.options.logger.error("Error procesando update del conector.", {
         error: errorText(error),
       });
     }
@@ -119,7 +119,7 @@ export class WebhookUpdateSource implements UpdateSourcePort {
     for (const command of this.options.commands) {
       try {
         const response = await this.fetchImpl(
-          `${this.options.gatewayUrl}/api/register-handler`,
+          `${this.options.connectorUrl}/api/register-handler`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -128,7 +128,7 @@ export class WebhookUpdateSource implements UpdateSourcePort {
           },
         );
         if (response.ok) {
-          this.options.logger.info("Handler registrado en el gateway.", { command });
+          this.options.logger.info("Handler registrado en el conector.", { command });
         } else {
           this.options.logger.warn("No se pudo registrar el handler.", {
             command,
@@ -136,7 +136,7 @@ export class WebhookUpdateSource implements UpdateSourcePort {
           });
         }
       } catch (error) {
-        this.options.logger.warn("Error registrando handler en el gateway.", {
+        this.options.logger.warn("Error registrando handler en el conector.", {
           command,
           error: errorText(error),
         });

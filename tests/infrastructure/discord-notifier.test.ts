@@ -33,7 +33,7 @@ describe("DiscordNotifier", () => {
       jsonResponse(response, 200, { ok: true, result: { messageId: "123456789012345678" } }),
     );
     const notifier = new DiscordNotifier({
-      gatewayUrl: server.url,
+      connectorUrl: server.url,
       channel: "alerts",
       buttons: true,
     });
@@ -57,7 +57,7 @@ describe("DiscordNotifier", () => {
       jsonResponse(response, 200, { ok: true, result: { messageId: "1" } }),
     );
     const notifier = new DiscordNotifier({
-      gatewayUrl: server.url,
+      connectorUrl: server.url,
       channel: "general",
       buttons: false,
     });
@@ -72,7 +72,7 @@ describe("DiscordNotifier", () => {
 
   it("pinta el contador como tarjeta de una línea por dato y sin botones muertos", async () => {
     const server = await withServer((_url, response) => jsonResponse(response, 200, { ok: true }));
-    const notifier = new DiscordNotifier({ gatewayUrl: server.url, channel: "general", buttons: true });
+    const notifier = new DiscordNotifier({ connectorUrl: server.url, channel: "general", buttons: true });
 
     await notifier.sendMessage("**📊 CONTADOR DE BLOQUEOS**", {
       keyboard: { rows: [[{ label: "📈 Diarios: 3", id: "f2b:noop:1" }]] },
@@ -92,7 +92,7 @@ describe("DiscordNotifier", () => {
 
   it("pinta el resumen del lote como tarjeta con una línea por dato", async () => {
     const server = await withServer((_url, response) => jsonResponse(response, 200, { ok: true }));
-    const notifier = new DiscordNotifier({ gatewayUrl: server.url, channel: "general", buttons: true });
+    const notifier = new DiscordNotifier({ connectorUrl: server.url, channel: "general", buttons: true });
 
     await notifier.sendMessage("📊 Última hora · 🔒 2 bloqueos (sshd 2) · 🌐 9 desbloqueos");
 
@@ -115,7 +115,7 @@ describe("DiscordNotifier", () => {
     ["Hola. Usa /chat_id o /f2b.", 5793266],
   ])("manda %s como tarjeta de su color", async (text, color) => {
     const server = await withServer((_url, response) => jsonResponse(response, 200, { ok: true }));
-    const notifier = new DiscordNotifier({ gatewayUrl: server.url, channel: "general", buttons: true });
+    const notifier = new DiscordNotifier({ connectorUrl: server.url, channel: "general", buttons: true });
 
     await notifier.sendMessage(text);
 
@@ -127,32 +127,32 @@ describe("DiscordNotifier", () => {
       jsonResponse(response, 200, { ok: true }),
     );
     const notifier = new DiscordNotifier({
-      gatewayUrl: server.url,
+      connectorUrl: server.url,
       channel: "general",
       buttons: true,
     });
     expect(await notifier.sendMessage("hola")).toEqual({});
   });
 
-  it("lanza con 400 del gateway", async () => {
+  it("lanza con 400 del conector", async () => {
     const server = await withServer((_url, response) =>
       jsonResponse(response, 400, { ok: false, error: "channel desconocido" }),
     );
     const notifier = new DiscordNotifier({
-      gatewayUrl: server.url,
+      connectorUrl: server.url,
       channel: "nope",
       buttons: true,
     });
     await expect(notifier.sendMessage("hola")).rejects.toThrowError(/channel desconocido/);
   });
 
-  it("lanza con 502 del gateway aunque no haya cuerpo JSON", async () => {
+  it("lanza con 502 del conector aunque no haya cuerpo JSON", async () => {
     const server = await withServer((_url, response) => {
       response.writeHead(502, { "Content-Type": "text/plain" });
       response.end("bad gateway");
     });
     const notifier = new DiscordNotifier({
-      gatewayUrl: server.url,
+      connectorUrl: server.url,
       channel: "general",
       buttons: true,
     });
@@ -164,7 +164,7 @@ describe("DiscordNotifier", () => {
       jsonResponse(response, 200, { ok: true }),
     );
     const notifier = new DiscordNotifier({
-      gatewayUrl: server.url,
+      connectorUrl: server.url,
       channel: "general",
       buttons: true,
     });
@@ -186,7 +186,7 @@ describe("DiscordNotifier", () => {
       jsonResponse(response, 200, { ok: true }),
     );
     const notifier = new DiscordNotifier({
-      gatewayUrl: server.url,
+      connectorUrl: server.url,
       channel: "general",
       buttons: true,
     });
