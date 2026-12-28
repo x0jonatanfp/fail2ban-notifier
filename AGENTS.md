@@ -54,7 +54,7 @@ Before accepting a change, according to `CONTRIBUTING.md`: `pnpm typecheck && pn
 - Imports with the `.ts` extension (`allowImportingTsExtensions`). Code in English and **no comments** (a decision or a gotcha goes in this file, in the README or in a test); the strings the user sees are in `telegram/message-format.ts` and `discord/message-format.ts`, each with `es` and `en` translations.
 - Style: `eslint.config.js`.
 - Commits with Conventional Commits (`feat`, `fix`, `docs`, `chore`...), in the style of the history.
-- **Version:** every commit is a version and carries its own number in `package.json`. The message ends with `Version: minor` (something new, or a piece removed: second number) or `Version: patch` (anything else: third number). The first number only changes by hand. `.versioning.json` declares the package and the maintainer's tool writes the number before each commit: never edit it by hand.
+- **Version:** every commit is a version and carries its own number in `package.json`. Something new, or a piece removed, raises the second number; anything else raises the third. The commit message does not mention the version. The first number only changes on request. `.versioning.json` declares the package and the maintainer's tool writes the number before each commit: never edit it by hand.
 - Configuration: `.env` (not versioned) based on `.env.example`. No `dotenv`: the process loads `.env` with Node's native loader if it exists.
 
 ## Decisions and pitfalls
