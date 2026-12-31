@@ -40,7 +40,13 @@ export class HandleCommandUseCase {
   private async handleCallback(update: IncomingUpdate): Promise<void> {
     const data = update.callbackData ?? "";
     if (update.callbackId !== undefined) {
-      await this.deps.notifier.answerCallback(update.callbackId);
+      try {
+        await this.deps.notifier.answerCallback(update.callbackId);
+      } catch (error) {
+        this.deps.logger.warn("No se pudo confirmar la pulsación del botón.", {
+          error: errText(error),
+        });
+      }
     }
     if (data === "show_counter") {
       await this.deps.showCounter.execute();

@@ -232,6 +232,8 @@ The counter has three numbers plus the last action time:
 
 Resets happen automatically at local midnight and manually via the `/f2b` → **"Do not touch!"** button. A reset moves `daily` into `total`, sets `daily` to `0`, and leaves `reoffenders` untouched.
 
+The counter buttons still run their actions if the platform fails to acknowledge the press, and the notifier logs a warning.
+
 - **File backend (default):** a JSON file, written atomically. No database needed.
 - **Postgres backend (optional):** `COUNTER_BACKEND=postgres` reuses a legacy-compatible `f2b_stats` table. Install the optional driver with `pnpm add pg`; the module is imported dynamically so the default install never needs it.
 

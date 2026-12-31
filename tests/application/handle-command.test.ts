@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HandleCommandUseCase } from "../../src/application/handle-command.ts";
 import { ShowCounterUseCase } from "../../src/application/show-counter.ts";
 import { ResetCounterUseCase } from "../../src/application/reset-counter.ts";
@@ -148,6 +148,27 @@ describe("HandleCommandUseCase", () => {
       total: 14,
       last: "12:00:00",
     });
+  });
+
+  it("muestra el contador aunque falle la confirmación del botón", async () => {
+    vi.spyOn(ctx.notifier, "answerCallback").mockRejectedValueOnce(new Error("callback expired"));
+
+    await ctx.useCase.handle(callbackUpdate("show_counter"));
+
+    expect(ctx.notifier.sent[0]?.options?.keyboard?.rows[0]?.[0]?.label).toBe("📈 Diarios: 4");
+    expect(ctx.logger.entries).toContainEqual(expect.objectContaining({
+      level: "warn",
+      meta: { error: "callback expired" },
+    }));
+    expect(ctx.logger.messagesOf("error")).toEqual([]);
+  });
+
+  it("reinicia el contador aunque falle la confirmación del botón", async () => {
+    vi.spyOn(ctx.notifier, "answerCallback").mockRejectedValueOnce(new Error("callback expired"));
+
+    await ctx.useCase.handle(callbackUpdate("not_touch"));
+
+    expect(ctx.counterStore.state).toMatchObject({ daily: 0, total: 14 });
   });
 
   it("callback desconocido solo responde", async () => {

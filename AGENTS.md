@@ -25,6 +25,8 @@ Hexagonal. `src/index.ts` is the only composition root: it knows `domain`, `appl
 
 Flow: `TailLogSource` → `NotifyFail2banEventsUseCase` → `NotifierPort` (chosen platform/transport). Commands come in through `UpdateSourcePort` → `HandleCommandUseCase` → `NotifierPort`. The port carries no destination and no format: each adapter holds its own (chat and topic on Telegram, channel on Discord) and translates the neutral keyboard.
 
+`HandleCommandUseCase` logs a warning when a button acknowledgement fails and still runs the counter action.
+
 ## Commands
 
 | Command | Runs |

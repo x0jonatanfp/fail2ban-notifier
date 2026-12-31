@@ -232,6 +232,8 @@ El contador tiene tres números más la hora de la última acción:
 
 Los reinicios ocurren automáticamente a medianoche local y de forma manual con el botón **"¡No tocar!"** de `/f2b`. Un reinicio mueve `diarios` a `totales`, deja `diarios` a `0` y no toca `reincidentes`.
 
+Los botones del contador ejecutan su acción aunque falle la confirmación de la pulsación, y el notificador registra un aviso.
+
 - **Backend de fichero (por defecto):** un fichero JSON, escrito de forma atómica. No necesita base de datos.
 - **Backend Postgres (opcional):** `COUNTER_BACKEND=postgres` reutiliza una tabla `f2b_stats` compatible con la heredada. Instala el driver opcional con `pnpm add pg`; el módulo se importa dinámicamente, así que la instalación por defecto nunca lo necesita.
 
